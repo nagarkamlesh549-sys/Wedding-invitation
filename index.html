@@ -520,24 +520,40 @@
       }
     }
 
-    /* Compositor-only soft reveal (never invisible on fallback, zero live blur) */
-    .blur-reveal {
+    /* Compositor-only smooth entrances (always stays visible if skipped) */
+    .blur-reveal,
+    .glide-reveal {
       opacity: 1;
       transform: none;
     }
 
     .blur-reveal.is-revealed {
-      animation: soft-rise-in 0.48s ease both;
+      animation: soft-rise-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .glide-reveal.is-revealed {
+      animation: card-glide-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     @keyframes soft-rise-in {
       from {
-        opacity: 0.25;
-        transform: translate3d(0, 8px, 0);
+        opacity: 0.15;
+        transform: translate3d(0, 12px, 0);
       }
       to {
         opacity: 1;
         transform: translate3d(0, 0, 0);
+      }
+    }
+
+    @keyframes card-glide-in {
+      from {
+        opacity: 0.2;
+        transform: translate3d(0, 22px, 0) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
       }
     }
 
@@ -1058,7 +1074,7 @@
       order: calc(-1 * clamp(0, 2 - var(--current), 1));
     }
 
-    /* 3D Festivity Card (zero live CSS blur on swipe; scene sprite is pre-blurred) */
+    /* 3D Festivity Card (smooth 3D tilt + GPU scale/opacity) */
     .festivity-card {
       border-radius: 22px;
       overflow: hidden;
@@ -1071,14 +1087,22 @@
       flex-direction: column;
       justify-content: space-between;
       color: #FFF8EC;
-      transform: scale(0.87);
-      opacity: 0.56;
-      transition: transform 0.28s ease, opacity 0.28s ease;
+      transform: perspective(900px) scale(0.87);
+      opacity: 0.58;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
       will-change: transform, opacity;
     }
 
+    .festivity-card.is-prev {
+      transform: perspective(900px) rotateY(10deg) scale(0.87);
+    }
+
+    .festivity-card.is-next {
+      transform: perspective(900px) rotateY(-10deg) scale(0.87);
+    }
+
     .festivity-card.is-active {
-      transform: scale(1);
+      transform: perspective(900px) rotateY(0deg) scale(1);
       opacity: 1;
       z-index: 2;
     }
@@ -1194,14 +1218,22 @@
       background: #FFFDF9;
       border: 1.5px solid rgba(200, 157, 72, 0.5);
       box-shadow: 0 14px 28px rgba(53, 16, 24, 0.14);
-      transform: scale(0.88);
+      transform: perspective(900px) scale(0.88);
       opacity: 0.72;
-      transition: transform 0.28s ease, opacity 0.28s ease;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease;
       will-change: transform, opacity;
     }
 
+    .story-card.is-prev {
+      transform: perspective(900px) rotateY(9deg) scale(0.88);
+    }
+
+    .story-card.is-next {
+      transform: perspective(900px) rotateY(-9deg) scale(0.88);
+    }
+
     .story-card.is-active {
-      transform: scale(1);
+      transform: perspective(900px) rotateY(0deg) scale(1);
       opacity: 1;
     }
 
@@ -1589,10 +1621,66 @@
       color: var(--ink);
       box-shadow: 0 24px 60px rgba(35, 9, 15, 0.45);
       overflow: hidden;
+      opacity: 0;
+      transform: scale(0.92) translateY(10px);
+      transition-property: opacity, transform, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+      transition-behavior: allow-discrete;
+    }
+
+    dialog.invite-dialog[open]:not([data-closing]) {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.92) translateY(10px);
+      }
+
+      &::backdrop {
+        background-color: rgba(35, 9, 15, 0.76);
+
+        @starting-style {
+          background-color: rgba(35, 9, 15, 0);
+        }
+      }
     }
 
     dialog.invite-dialog::backdrop {
-      background: rgba(35, 9, 15, 0.78);
+      background-color: rgba(35, 9, 15, 0);
+      transition-property: background-color, display, overlay;
+      transition-duration: 0.28s;
+      transition-timing-function: ease-out;
+      transition-behavior: allow-discrete;
+    }
+
+    .calendar-dialog-body {
+      padding: 1.15rem 1.15rem 1.25rem;
+      text-align: center;
+    }
+
+    .calendar-event-summary {
+      margin: 0 0 1rem;
+      padding: 0.85rem;
+      border-radius: 14px;
+      background: #FFFDF9;
+      border: 1px solid rgba(200, 157, 72, 0.45);
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+
+    .calendar-actions {
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .calendar-status {
+      margin: 0.7rem 0 0;
+      min-height: 1.2em;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--wine);
     }
 
     .dialog-bar {
@@ -1783,7 +1871,7 @@
           <h2 class="section-title" id="save-date-heading">Save the Date</h2>
         </div>
 
-        <div class="scroll-reveal-wrap">
+        <div class="scroll-reveal-wrap glide-reveal" data-reveal>
           <div class="scroll-rod" aria-hidden="true"></div>
 
           <div id="scroll-parchment" class="scroll-parchment" role="region" aria-label="Wedding date scroll">
@@ -1836,7 +1924,7 @@
           <p class="section-sub">Swipe through each ceremony for timings, venue space, and dress palette.</p>
         </div>
 
-        <div class="carousel-shell" id="festivities-carousel" role="region" aria-roledescription="carousel" aria-label="Wedding festivities">
+        <div class="carousel-shell glide-reveal" data-reveal id="festivities-carousel" role="region" aria-roledescription="carousel" aria-label="Wedding festivities">
           <div class="carousel-controls">
             <button type="button" class="carousel-btn" data-direction="previous" aria-label="Previous festivity">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -1989,7 +2077,7 @@
           <p class="section-sub">Swipe through our memories together — tap any photo to enlarge.</p>
         </div>
 
-        <div class="carousel-shell" id="story-carousel" role="region" aria-roledescription="carousel" aria-label="Our Story photo gallery">
+        <div class="carousel-shell glide-reveal" data-reveal id="story-carousel" role="region" aria-roledescription="carousel" aria-label="Our Story photo gallery">
           <div class="carousel-controls">
             <button type="button" class="carousel-btn" data-direction="previous" aria-label="Previous story photo">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
@@ -2080,7 +2168,7 @@
 
       <!-- 6. GRAND RECEPTION -->
       <section class="flow-section" id="reception" aria-labelledby="reception-heading">
-        <div class="reception-card observe-anim">
+        <div class="reception-card observe-anim glide-reveal" data-reveal>
           <img class="reception-flower reception-flower--tl" data-sprite="rose-sharp" alt="" aria-hidden="true">
           <img class="reception-flower reception-flower--br" data-sprite="rose-sharp" alt="" aria-hidden="true">
 
@@ -2113,7 +2201,7 @@
           <h2 class="section-title" id="venue-heading">The Venue</h2>
         </div>
 
-        <div class="location-card">
+        <div class="location-card glide-reveal" data-reveal>
           <a
             class="map-tap-link"
             href="https://www.google.com/maps/dir//Taj+Lakefront,+Bhopal,+Ground+Floor,+Main+Road,+Chouraha,+Prempura,+Bhopal,+Madhya+Pradesh+462003/@23.0923918,77.518989,14z/data=!4m8!4m7!1m0!1m5!1m1!1s0x397c43ba3420ec95:0xbb396df3ae99705!2m2!1d77.3834008!2d23.2158833?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D"
@@ -2202,6 +2290,46 @@
     </div>
     <img id="lightbox-img" class="lightbox-img" src="" alt="">
     <p id="lightbox-caption" class="lightbox-caption"></p>
+  </dialog>
+
+  <dialog id="calendar-dialog" class="invite-dialog" closedby="any" aria-labelledby="calendar-dialog-title">
+    <div class="dialog-bar">
+      <h3 id="calendar-dialog-title">Save to Calendar</h3>
+      <form method="dialog">
+        <button type="submit" class="dialog-close-btn">Close</button>
+      </form>
+    </div>
+    <div class="calendar-dialog-body">
+      <div class="calendar-event-summary">
+        <strong>Rajat &amp; Sonika — Wedding</strong><br>
+        Monday, 1 March 2027 · 3:30 P.M. – 11:00 P.M. IST<br>
+        Taj Lakefront, Bhopal
+      </div>
+      <div class="calendar-actions">
+        <a
+          id="google-cal-link"
+          class="btn-wine"
+          href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Rajat+%26+Sonika+Wedding+%E2%80%94+Baraat%2C+Pheras+%26+Reception&dates=20270301T100000Z/20270301T173000Z&location=Taj+Lakefront%2C+Ground+Floor%2C+Main+Road%2C+Chouraha%2C+Prempura%2C+Bhopal%2C+Madhya+Pradesh+462003&details=Baraat+at+3%3A30+PM%2C+Pheras+at+5%3A00+PM%2C+Grand+Reception+at+8%3A30+PM.+With+love%2C+the+Sharma+%26+Verma+families."
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Google Calendar ↗</span>
+        </a>
+        <button type="button" id="download-ics-btn" class="btn-outline-wine">
+          <span>Apple Calendar / Device (.ics)</span>
+        </button>
+        <a
+          id="outlook-cal-link"
+          class="btn-outline-wine"
+          href="https://outlook.live.com/calendar/0/action/compose?rru=addevent&subject=Rajat+%26+Sonika+Wedding&startdt=2027-03-01T15%3A30%3A00%2B05%3A30&enddt=2027-03-01T23%3A00%3A00%2B05%3A30&location=Taj+Lakefront%2C+Bhopal&body=Baraat+at+3%3A30+PM%2C+Pheras+at+5%3A00+PM%2C+Grand+Reception+at+8%3A30+PM."
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Outlook Calendar ↗</span>
+        </a>
+      </div>
+      <p id="calendar-status" class="calendar-status" role="status" aria-live="polite"></p>
+    </div>
   </dialog>
 
   <script type="module">
@@ -2809,7 +2937,7 @@
     tasselHandle.addEventListener("pointercancel", releaseDrag);
 
     // =========================================================
-    // 7. LIVE ONE-LINE COUNTDOWN & ADD TO CALENDAR
+    // 7. LIVE ONE-LINE COUNTDOWN & ADD TO CALENDAR (ALL DEVICES)
     // =========================================================
     const weddingTarget = new Date("2027-03-01T17:00:00+05:30").getTime();
     const cdDays = document.getElementById("cd-days");
@@ -2827,22 +2955,42 @@
     updateCountdown();
     setInterval(updateCountdown, 1000);
 
+    const calendarDialog = document.getElementById("calendar-dialog");
+    const calendarStatus = document.getElementById("calendar-status");
+
     document.getElementById("add-calendar-btn").addEventListener("click", () => {
+      calendarStatus.textContent = "";
+      calendarDialog.showModal();
+    });
+
+    document.getElementById("download-ics-btn").addEventListener("click", () => {
       const ics = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
         "PRODID:-//Rajat & Sonika Wedding//EN",
         "BEGIN:VEVENT",
         "UID:rajat-sonika-20270301@tajlakefrontbhopal",
         "DTSTAMP:20261128T090000Z",
-        "DTSTART;TZID=Asia/Kolkata:20270301T153000",
-        "DTEND;TZID=Asia/Kolkata:20270301T233000",
+        "DTSTART:20270301T100000Z",
+        "DTEND:20270301T173000Z",
         "SUMMARY:Rajat & Sonika Wedding — Baraat, Pheras & Reception",
-        "LOCATION:Taj Lakefront\\, Prempura\\, Chouraha\\, Bhopal\\, Madhya Pradesh 462003",
-        "DESCRIPTION:Baraat 3:30 PM\\, Pheras 5:00 PM\\, Reception 8:30 PM. With love\\, the Sharma & Verma families.",
+        "LOCATION:Taj Lakefront\\, Ground Floor\\, Main Road\\, Chouraha\\, Prempura\\, Bhopal\\, Madhya Pradesh 462003",
+        "DESCRIPTION:Baraat 3:30 PM IST\\, Pheras 5:00 PM IST\\, Grand Reception 8:30 PM IST. With love\\, the Sharma & Verma families.",
         "END:VEVENT",
         "END:VCALENDAR"
       ].join("\r\n");
+
+      const isAppleTouch = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+      if (isAppleTouch) {
+        window.location.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+        calendarStatus.textContent = "Opening Apple Calendar…";
+        return;
+      }
+
       const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2852,6 +3000,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      calendarStatus.textContent = "Calendar file downloaded — tap to add!";
     });
 
     // =========================================================
@@ -2915,8 +3064,12 @@
           if (i === activeIdx) btn.setAttribute("aria-current", "true");
           else btn.removeAttribute("aria-current");
         });
+        const prevIdx = (activeIdx - 1 + slides.length) % slides.length;
+        const nextIdx = (activeIdx + 1) % slides.length;
         slides.forEach((s, i) => {
           s.classList.toggle("is-active", i === activeIdx);
+          s.classList.toggle("is-prev", i === prevIdx);
+          s.classList.toggle("is-next", i === nextIdx);
         });
       }
 
@@ -3083,6 +3236,56 @@
 
     bookBtn.addEventListener("click", openBook);
     tapBookBtn.addEventListener("click", openBook);
+
+    // Smooth top-layer dialog close (with fallback for Firefox/Safari)
+    let supportsDisplayTransition;
+    function canTransitionDisplay() {
+      if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+      if (!window.CSS?.supports?.("transition-behavior", "allow-discrete") || !document.body) {
+        return false;
+      }
+      const probe = document.createElement("div");
+      probe.style.cssText = "transition: display 1s allow-discrete !important; display: block;";
+      document.body.appendChild(probe);
+      getComputedStyle(probe).display;
+      probe.style.display = "none";
+      supportsDisplayTransition = getComputedStyle(probe).display === "block";
+      probe.remove();
+      return supportsDisplayTransition;
+    }
+
+    function supportsTopLayerExit() {
+      return Boolean(window.CSS?.supports?.("overlay", "auto") && canTransitionDisplay());
+    }
+
+    async function closeTopLayerDialog(dialogEl) {
+      if (!dialogEl.open) return;
+      if (!supportsTopLayerExit()) {
+        dialogEl.setAttribute("data-closing", "");
+        const anims = dialogEl.getAnimations({ subtree: true });
+        if (anims.length > 0) {
+          await Promise.race([
+            Promise.allSettled(anims.map((a) => a.finished)),
+            new Promise((r) => setTimeout(r, 400))
+          ]);
+        }
+        dialogEl.removeAttribute("data-closing");
+      }
+      if (dialogEl.open) dialogEl.close();
+    }
+
+    document.querySelectorAll("dialog.invite-dialog").forEach((dlg) => {
+      dlg.addEventListener("cancel", (e) => {
+        e.preventDefault();
+        closeTopLayerDialog(dlg);
+      });
+      dlg.querySelector('form[method="dialog"]')?.addEventListener("submit", (e) => {
+        if (!supportsTopLayerExit()) {
+          e.preventDefault();
+          closeTopLayerDialog(dlg);
+        }
+      });
+    });
 
     // =========================================================
     // 9. LIGHTBOX & COPY ADDRESS (WORKS ON LAN HTTP + iOS/ANDROID)
